@@ -7,6 +7,8 @@
 
 | Area | File | Responsibility |
 |---|---|---|
+| **Agent Runbook Skill** | `.agents/skills/clearwire-briefing/SKILL.md` | Full 4-stage OSINT briefing workflow auto-discovered in new chats |
+| **Claude Code Pointer** | `CLAUDE.md` | Cross-harness pointer to `AGENTS.md` and the briefing skill |
 | **CLI Entrypoint** | `src/main.rs` | CLI flags (`clap`), orchestrates collect -> diff -> mission dossier -> save |
 | **Domain Contracts** | `src/models.rs` | `WorldSnapshot`, `MacroRegion`, `TrendItem`, `WikiSpike`, `SourceStatus` |
 | **Region Grid & Defaults** | `src/config.rs` | Balanced global `GOOGLE_GEOS` (27 countries, Russia priority), `WIKI_LANGS` (17 languages), `USER_AGENT` |
@@ -31,14 +33,14 @@
 
 ## 3. Mandatory Agent Briefing Playbook (When User Requests a World Briefing)
 
-Whenever the user asks for a global briefing / update (e.g., «сделай сводку», «обнови мониторинг», «что происходит в мире»):
+Whenever the user asks for a global briefing / update (e.g., «сделай сводку», «обнови мониторинг», «что происходит в мире»), activate and follow `.agents/skills/clearwire-briefing/SKILL.md`:
 
 1. **Mandatory Pre-Flight Depth Check**:
    - **ALWAYS ask the user before starting** which investigation depth they want (unless they already specified it in their prompt):
      - **Быстрый брифинг (Quick):** ~5–8 targeted web searches on top cross-border clusters, unexplained anomalies, and priority Russia/China chains.
      - **Глубокий разбор (Deep):** ~15–20 web searches (can parallelize via subagents) with full cross-verification across all regions and deep causal chains.
 2. **Sense & Triage**:
-   - Run `cargo run -- --no-stdout` to collect fresh signals across all 45 feeds, diff against the previous snapshot, and generate `reports/latest_mission.md`.
+   - Run `./target/release/clearwire --no-stdout` (or `cargo run -- --no-stdout` if release binary is absent) to collect fresh signals across all 45 feeds, diff against the previous snapshot, and generate `reports/latest_mission.md`.
 3. **Investigate (Web Search OSINT)**:
    - Read `reports/latest_mission.md`.
    - Use web search (`search_web` / `fetch_markdown` / research subagents in Deep mode) to resolve unexplained anomalies, verify triggers & consequences, and cross-check contested stories.
