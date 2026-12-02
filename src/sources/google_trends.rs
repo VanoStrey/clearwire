@@ -112,7 +112,7 @@ pub fn parse_google_trends_rss(xml: &str, cfg: GoogleGeoConfig) -> Result<Vec<Tr
                     "item" if in_item => {
                         in_item = false;
                         let cleaned_title = title.trim().to_string();
-                        if !cleaned_title.is_empty() {
+                        if !cleaned_title.is_empty() && !is_routine_noise_query(&cleaned_title) {
                             let traffic_score = approx_traffic
                                 .as_deref()
                                 .map(parse_approx_traffic)
@@ -150,6 +150,41 @@ pub fn parse_google_trends_rss(xml: &str, cfg: GoogleGeoConfig) -> Result<Vec<Tr
     Ok(items)
 }
 
+/// Filters routine daily weather forecasts and lottery draw queries that crowd out regional signals.
+pub fn is_routine_noise_query(query: &str) -> bool {
+    let lower = query.trim().to_lowercase();
+    const EXACT_NOISE: &[&str] = &[
+        "el tiempo",
+        "clima hoy",
+        "tiempo hoy",
+        "clima de hoy",
+        "weather",
+        "погода",
+        "timemania",
+        "powerball",
+        "mega millions",
+        "lotofacil",
+        "mega-sena",
+    ];
+    if EXACT_NOISE.contains(&lower.as_str()) {
+        return true;
+    }
+
+    const CONTAINS_NOISE: &[&str] = &[
+        "previsão do tempo",
+        "previsao do tempo",
+        "lotería nacional",
+        "loteria nacional",
+        "sinuano noche",
+        "sinuano día",
+        "sinuano dia",
+        "quiniela",
+        "pronóstico del tiempo",
+        "pronostico del tiempo",
+    ];
+    CONTAINS_NOISE.iter().any(|pat| lower.contains(pat))
+}
+
 /// Converts strings like `"10,000+"`, `"500+"`, `"2M+"` into a numeric score.
 pub fn parse_approx_traffic(raw: &str) -> u64 {
     let cleaned = raw
@@ -169,6 +204,17 @@ pub fn parse_approx_traffic(raw: &str) -> u64 {
 mod tests {
     use super::*;
     use crate::models::MacroRegion;
+
+    #[test]
+    fn filters_routine_weather_and_lotteries() {
+        assert!(is_routine_noise_query("previsão do tempo curitiba"));
+        assert!(is_routine_noise_query("Lotería Nacional Sorteo Mayor 4038"));
+        assert!(is_routine_noise_query("clima hoy"));
+        assert!(is_routine_noise_query("Sinuano Noche"));
+        assert!(!is_routine_noise_query("granizo"));
+        assert!(!is_routine_noise_query("puerto vallarta"));
+        assert!(!is_routine_noise_query("аэропорт пулково"));
+    }
 
     #[test]
     fn parses_approx_traffic_variants() {

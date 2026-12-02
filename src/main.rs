@@ -47,6 +47,14 @@ struct Cli {
     #[arg(long)]
     no_wiki: bool,
 
+    /// Отключить Polymarket (рынки предсказаний)
+    #[arg(long)]
+    no_polymarket: bool,
+
+    /// Отключить макро-индикаторы (Brent, золото, валюты, BTC) и сейсмику USGS
+    #[arg(long)]
+    no_macro: bool,
+
     /// Не выводить текст досье/отчёта в stdout (только сохранить в файлы)
     #[arg(long)]
     no_stdout: bool,
@@ -60,18 +68,23 @@ async fn main() -> Result<()> {
         enable_google: !cli.no_google,
         enable_baidu: !cli.no_baidu,
         enable_wiki: !cli.no_wiki,
+        enable_polymarket: !cli.no_polymarket,
+        enable_macro: !cli.no_macro,
         concurrency: cli.concurrency,
     };
 
-    eprintln!("Сбор мировых поисковых трендов и всплесков Википедии...");
+    eprintln!("Сбор мировых поисковых трендов, Википедии, Polymarket и макро-пульса...");
     let snapshot = sources::collect_world_snapshot(opts).await?;
 
     let ok_count = snapshot.statuses.iter().filter(|s| s.ok).count();
     let total_count = snapshot.statuses.len();
     eprintln!(
-        "Готово: {ok_count}/{total_count} источников, {} поисковых трендов, {} всплесков Википедии.",
+        "Готово: {ok_count}/{total_count} источников, {} трендов, {} всплесков Википедии, {} рынков Polymarket, {} макро-котировок, {} землетрясений M5.5+.",
         snapshot.trends.len(),
-        snapshot.wiki_spikes.len()
+        snapshot.wiki_spikes.len(),
+        snapshot.market_signals.len(),
+        snapshot.macro_quotes.len(),
+        snapshot.earthquakes.len()
     );
 
     if cli.raw_only {
@@ -85,7 +98,7 @@ async fn main() -> Result<()> {
         return Ok(());
     }
 
-    let previous = diff::load_latest_previous_snapshot(&cli.out_dir, snapshot.collected_at);
+    let previous = diff::load_baseline_snapshot(&cli.out_dir, snapshot.collected_at);
     let analysis = diff::analyze_snapshot(&snapshot, previous.as_ref());
 
     let target_briefing = report::briefing_path_for(&cli.out_dir, &snapshot);

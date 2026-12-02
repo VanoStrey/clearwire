@@ -19,8 +19,8 @@ Follow these 4 stages strictly whenever the user requests a world monitoring bri
 
 Unless the user explicitly specified the depth in their prompt (e.g. «быстрая сводка» or «глубокий разбор»), **ALWAYS ask before running searches**:
 
-- **Быстрый брифинг (Quick):** ~5–8 targeted web searches covering top cross-border clusters, priority Russia/China chains, and the largest unexplained anomalies (~1–2 min).
-- **Глубокий разбор (Deep):** ~15–20 web searches (parallelize regional verification via `research` subagents if available) with full cross-verification across all 7 macro-regions and deep causal chains.
+- **Быстрый брифинг (Quick):** ~5–8 targeted web searches covering top cross-border clusters, priority Russia/China chains, Polymarket shifts, and the largest unexplained anomalies (~1–2 min).
+- **Глубокий разбор (Deep):** ~15–20 web searches using **3–4 parallel `research` subagents** split by macro-region (`Россия и СНГ`, `Китай и Азия`, `Европа и Америки`, `Ближний Восток, Африка и Аномалии`), with full cross-verification across all 7 macro-regions and deep causal chains.
 
 Wait for the user's choice before proceeding to Stage 3 (you may run Stage 2's fast 4-second sensor collection either after their answer or right away once they confirm).
 
@@ -49,7 +49,15 @@ Read `reports/latest_mission.md` in full (check `ByteOffset` if truncated) and n
 
 ## Stage 3: Active OSINT Investigation (Web Search & Cross-Verification)
 
-Use native web search (`search_web` / `fetch_markdown`; in **Deep** mode, you may parallelize regional searches using subagents):
+Use native web search (`search_web` / `fetch_markdown`):
+
+- **In Quick mode:** run 5–8 targeted `search_web` calls directly from the main agent covering top cross-border clusters (merged by Wikidata Q-ID), sharp Polymarket probability shifts, Russia/China priorities, and major unexplained anomalies.
+- **In Deep mode (Parallel Subagent Fan-Out):** spawn **3–4 `research` subagents in parallel** (`Model: flash`), giving each subagent its relevant slice of `reports/latest_mission.md`:
+  1. **Russia & CIS Investigator** (`RU`, `KZ`, `UA`, `ru.wiki`, `uk.wiki` + related Polymarket/macro links)
+  2. **China & Asia-Oceania Investigator** (`CN/Baidu`, `zh.wiki`, `IN`, `JP`, `KR`, `ID`, `VN`, `AU` + related macro/seismic events)
+  3. **Europe & Americas Investigator** (`GB`, `DE`, `FR`, `ES`, `IT`, `PL`, `US`, `CA`, `MX`, `BR`, `AR`, `CO` + Polymarket macro/political shifts)
+  4. **Middle East, Africa & Anomalies Investigator** (`TR`, `IL`, `SA`, `EG`, `ZA`, `NG` + top unexplained Wikipedia/search anomalies)
+  Each subagent returns concise verified facts, triggers, consequences, and 2-sided divergence notes for contested stories; the main agent then synthesizes the unified causal briefing.
 
 1. **Resolve Unexplained Anomalies:** Verify *why* top Wikipedia spikes and headline-less search surges happened. Never write «причина неизвестна» if a quick web search resolves it.
 2. **Cross-Verify Contested Events (Anti-Propaganda):** For military, geopolitical, or politically sensitive stories, check at least 2 independent/opposing perspectives (e.g. local + international sources). Report confirmed facts and neutrally note factual divergences where sides disagree.

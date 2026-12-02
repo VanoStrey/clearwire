@@ -10,7 +10,7 @@ pub const ANALYST_PROTOCOL: &str = r#"Ты — автономный OSINT-ана
 
 ### 1. Режимы глубины (ОБЯЗАТЕЛЬНО уточнить у пользователя перед запуском, если он не указал режим)
 - **Быстрый брифинг (Quick):** 5–8 точечных веб-поисков по главным глобальным узлам, необъяснённым всплескам и приоритетным событиям РФ/Китая.
-- **Глубокий разбор (Deep):** 15–20 веб-поисков (можно параллельно через субагентов) с кросс-проверкой всех регионов, расследованием скрытых аномалий и детальным разбором длинных цепочек.
+- **Глубокий разбор (Deep):** 15–20 веб-поисков с **параллельным запуском 3–4 субагентов-исследователей** по макрорегионам (`РФ/СНГ`, `Китай и Азия`, `Европа и Америки`, `Ближний Восток, Африка и Аномалии`), кросс-проверкой всех регионов и детальным разбором длинных цепочек.
 
 ### 2. Строгие правила анализа и анти-пропаганды
 1. **Расследуй, а не гадай:** используй веб-поиск, чтобы раскрыть реальную причину необъяснённых всплесков Википедии и поисковых аномалий (не оставляй «причина неизвестна», если её можно проверить за один поиск).
@@ -97,6 +97,51 @@ pub fn build_mission_packet(
         }
     }
 
+    // Macro-economic & physical reality pulse (keyless objective anchors).
+    if !snapshot.macro_quotes.is_empty() || !snapshot.earthquakes.is_empty() {
+        let _ = writeln!(out, "---\n");
+        let _ = writeln!(out, "## Макро-пульс и физическая реальность\n");
+        if !snapshot.macro_quotes.is_empty() {
+            let strip = snapshot
+                .macro_quotes
+                .iter()
+                .map(|q| match q.change_pct {
+                    Some(pct) => format!("**{}**: {:.2} {} ({:+.1}%)", q.label, q.price, q.unit, pct),
+                    None => format!("**{}**: {:.2} {}", q.label, q.price, q.unit),
+                })
+                .collect::<Vec<_>>()
+                .join(" | ");
+            let _ = writeln!(out, "- {strip}");
+        }
+        if !snapshot.earthquakes.is_empty() {
+            let _ = writeln!(out, "- **Сейсмика (USGS M5.5+ за 24ч):**");
+            for eq in &snapshot.earthquakes {
+                let _ = writeln!(
+                    out,
+                    "  - M{:.1} — {} ({})",
+                    eq.magnitude, eq.place, eq.time_utc
+                );
+            }
+        }
+        let _ = writeln!(out);
+    }
+
+    // Polymarket prediction markets ("skin in the game" 24h probability shifts).
+    if !snapshot.market_signals.is_empty() {
+        let _ = writeln!(out, "## Рынки предсказаний (Polymarket — главные сдвиги за 24ч)\n");
+        for m in &snapshot.market_signals {
+            let _ = writeln!(
+                out,
+                "- **{}** — Да: **{:.1}%** ({:+.1} п.п. за 24ч, объём 24ч: ${:.0}k)",
+                m.question,
+                m.yes_probability,
+                m.day_change_pp,
+                m.volume_24h / 1_000.0
+            );
+        }
+        let _ = writeln!(out);
+    }
+
     // Automated deterministic triage section.
     let _ = writeln!(out, "---\n");
     let _ = writeln!(out, "## Автоматический триаж (приоритеты для веб-расследования)\n");
@@ -104,7 +149,7 @@ pub fn build_mission_packet(
     if let Some(prev_at) = analysis.previous_collected_at {
         let _ = writeln!(
             out,
-            "- **Сравнение с прошлым срезом:** `{}` UTC | Новых поисковых трендов: **{}** | Удерживаются из прошлого среза: **{}**\n",
+            "- **Сравнение с базовым срезом:** `{}` UTC | Новых поисковых трендов: **{}** | Удерживаются из базового среза: **{}**\n",
             prev_at.format("%Y-%m-%d %H:%M"),
             analysis.new_trends_count,
             analysis.persistent_trends.len()
@@ -112,17 +157,23 @@ pub fn build_mission_packet(
     } else {
         let _ = writeln!(
             out,
-            "- **Сравнение с прошлым срезом:** это первый срез в директории (база для будущего diff создана).\n"
+            "- **Сравнение с базовым срезом:** это первый срез в директории (база для будущего diff создана).\n"
         );
     }
 
     if !analysis.cross_border.is_empty() {
-        let _ = writeln!(out, "### Кросс-региональные пересечения (синхронный интерес в 2+ странах/языках)");
+        let _ = writeln!(out, "### Кросс-региональные пересечения (синхронный интерес в 2+ странах/языках, включая склейку по Wikidata Q-ID)");
         for sig in &analysis.cross_border {
+            let qid_tag = sig
+                .wikidata_id
+                .as_deref()
+                .map(|q| format!(" [{q}]"))
+                .unwrap_or_default();
             let _ = writeln!(
                 out,
-                "- **{}** — источники ({}): `{}`",
+                "- **{}**{} — источники ({}): `{}`",
                 sig.label,
+                qid_tag,
                 sig.sources.len(),
                 sig.sources.join(", ")
             );
@@ -259,7 +310,11 @@ mod tests {
                 prev_views: Some(10_000),
                 surge_ratio: Some(12.0),
                 rank: 2,
+                wikidata_id: Some("Q999999".into()),
             }],
+            market_signals: vec![],
+            macro_quotes: vec![],
+            earthquakes: vec![],
             statuses: vec![],
         };
 

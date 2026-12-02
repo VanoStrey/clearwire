@@ -46,10 +46,44 @@ pub fn render_raw_markdown(snapshot: &WorldSnapshot) -> String {
     );
     let _ = writeln!(
         out,
-        "- Всплесков Википедии собрано: **{}** (дата: {})\n",
+        "- Всплесков Википедии собрано: **{}** (дата: {})",
         snapshot.wiki_spikes.len(),
         snapshot.wiki_date.as_deref().unwrap_or("—")
     );
+    let _ = writeln!(
+        out,
+        "- Polymarket: **{}** | Макро-котировок: **{}** | Землетрясений M5.5+: **{}**\n",
+        snapshot.market_signals.len(),
+        snapshot.macro_quotes.len(),
+        snapshot.earthquakes.len()
+    );
+
+    if !snapshot.macro_quotes.is_empty() {
+        let _ = writeln!(out, "## Макро-пульс");
+        for q in &snapshot.macro_quotes {
+            let delta = q
+                .change_pct
+                .map(|p| format!(" ({p:+.1}%)"))
+                .unwrap_or_default();
+            let _ = writeln!(out, "- **{}**: {:.2} {}{}", q.label, q.price, q.unit, delta);
+        }
+        let _ = writeln!(out);
+    }
+
+    if !snapshot.market_signals.is_empty() {
+        let _ = writeln!(out, "## Polymarket (сдвиги за 24ч)");
+        for m in &snapshot.market_signals {
+            let _ = writeln!(
+                out,
+                "- **{}** — Да: **{:.1}%** ({:+.1} п.п., объём ${:.0}k)",
+                m.question,
+                m.yes_probability,
+                m.day_change_pp,
+                m.volume_24h / 1_000.0
+            );
+        }
+        let _ = writeln!(out);
+    }
 
     for region in MacroRegion::ALL_ORDERED {
         let trends: Vec<_> = snapshot

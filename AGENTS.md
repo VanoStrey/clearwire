@@ -13,10 +13,12 @@
 | **Domain Contracts** | `src/models.rs` | `WorldSnapshot`, `MacroRegion`, `TrendItem`, `WikiSpike`, `SourceStatus` |
 | **Region Grid & Defaults** | `src/config.rs` | Balanced global `GOOGLE_GEOS` (27 countries, Russia priority), `WIKI_LANGS` (17 languages), `USER_AGENT` |
 | **Concurrent Collector** | `src/sources/mod.rs` | Bounded-concurrency (`Semaphore`) orchestrator with graceful per-source error isolation |
-| **Google Trends RSS** | `src/sources/google_trends.rs` | Fetches & parses `https://trends.google.com/trending/rss?geo={GEO}` via `quick-xml` |
+| **Google Trends RSS** | `src/sources/google_trends.rs` | Fetches & parses `https://trends.google.com/trending/rss?geo={GEO}` via `quick-xml`, filtering routine weather/lottery noise |
 | **Baidu Hot Search** | `src/sources/baidu.rs` | Fetches `https://top.baidu.com/board?tab=realtime` and extracts `<!--s-data:...-->` JSON |
-| **Wikimedia Pageviews** | `src/sources/wikipedia.rs` | Fetches Wikimedia REST v1 top pageviews, filters service pages, computes day-over-day surge ratio |
-| **Diff & Triage Engine** | `src/diff.rs` | Compares against previous `*_raw.json`, detects cross-border clusters, persistent/escalating trends, and unexplained anomalies |
+| **Wikimedia Pageviews + Q-IDs** | `src/sources/wikipedia.rs` | Fetches Wikimedia REST v1 top pageviews, filters service/NSFW pages, computes surge vs max(1d, 7d), and enriches with Wikidata Q-IDs |
+| **Polymarket Prediction Markets** | `src/sources/polymarket.rs` | Fetches Polymarket Gamma API active high-volume markets with sharpest 24h probability shifts |
+| **Macro & Seismic Pulse** | `src/sources/macro_pulse.rs` | Fetches Brent/Gold/S&P 500/BTC/USD-RUB/EUR-USD quotes (Yahoo Finance) and USGS M5.5+ earthquakes |
+| **Diff & Triage Engine** | `src/diff.rs` | Selects ~24h baseline `*_raw.json`, clusters cross-script entities via Wikidata Q-IDs, detects persistent/escalating trends and unexplained anomalies |
 | **Mission Dossier Builder** | `src/mission.rs` | Embeds `ANALYST_PROTOCOL`, local `state/storylines.md`, triage priorities, and region signals into `reports/latest_mission.md` |
 | **Report Persistence** | `src/report.rs` | Writes `*_raw.json`, `*_mission.md`, `latest_mission.md`, and `--raw-only` Markdown digests |
 
