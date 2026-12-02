@@ -6,15 +6,15 @@ use anyhow::{Context, Result};
 
 use crate::models::{MacroRegion, WorldSnapshot};
 
-pub struct SavedReportPaths {
+pub struct SavedRawPaths {
     pub raw_json: PathBuf,
-    pub markdown: PathBuf,
+    pub raw_markdown: PathBuf,
 }
 
-pub struct SavedAgentPaths {
+pub struct SavedMissionPaths {
     pub raw_json: PathBuf,
-    pub prompt_file: PathBuf,
-    pub latest_prompt: PathBuf,
+    pub mission_file: PathBuf,
+    pub latest_mission: PathBuf,
     pub target_briefing: PathBuf,
 }
 
@@ -24,7 +24,7 @@ pub fn briefing_path_for(out_dir: &Path, snapshot: &WorldSnapshot) -> PathBuf {
     out_dir.join(format!("{stamp}_briefing.md"))
 }
 
-/// Renders a clean, human-readable raw Markdown digest (used in `--raw-only` mode or without API key).
+/// Renders a clean, human-readable raw Markdown digest (`--raw-only` mode).
 pub fn render_raw_markdown(snapshot: &WorldSnapshot) -> String {
     let mut out = String::with_capacity(16 * 1024);
     let ok_sources = snapshot.statuses.iter().filter(|s| s.ok).count();
@@ -114,60 +114,60 @@ pub fn render_raw_markdown(snapshot: &WorldSnapshot) -> String {
     out
 }
 
-/// Persists both the raw JSON snapshot and the Markdown briefing/digest into `out_dir`.
-pub fn save_reports(
+/// Persists raw JSON + raw Markdown (`--raw-only`).
+pub fn save_raw_only(
     out_dir: &Path,
     snapshot: &WorldSnapshot,
-    markdown_body: &str,
-    is_synthesized: bool,
-) -> Result<SavedReportPaths> {
+    raw_markdown_body: &str,
+) -> Result<SavedRawPaths> {
     fs::create_dir_all(out_dir)
         .with_context(|| format!("failed to create output directory {}", out_dir.display()))?;
 
     let stamp = snapshot.collected_at.format("%Y-%m-%d_%H-%M");
     let raw_json = out_dir.join(format!("{stamp}_raw.json"));
-    let md_suffix = if is_synthesized { "briefing" } else { "raw" };
-    let markdown = out_dir.join(format!("{stamp}_{md_suffix}.md"));
+    let raw_markdown = out_dir.join(format!("{stamp}_raw.md"));
 
     let json_bytes = serde_json::to_string_pretty(snapshot)
         .context("failed to serialize WorldSnapshot to JSON")?;
     fs::write(&raw_json, json_bytes)
         .with_context(|| format!("failed to write {}", raw_json.display()))?;
-    fs::write(&markdown, markdown_body)
-        .with_context(|| format!("failed to write {}", markdown.display()))?;
+    fs::write(&raw_markdown, raw_markdown_body)
+        .with_context(|| format!("failed to write {}", raw_markdown.display()))?;
 
-    Ok(SavedReportPaths { raw_json, markdown })
+    Ok(SavedRawPaths {
+        raw_json,
+        raw_markdown,
+    })
 }
 
-/// Persists raw JSON + ready-to-execute prompt packet (`*_prompt.md` and `latest_prompt.md`)
-/// for synthesis by an interactive AI agent (e.g., Antigravity).
-pub fn save_agent_prompt(
+/// Persists raw JSON + agent OSINT mission packet (`*_mission.md` and `latest_mission.md`).
+pub fn save_mission_files(
     out_dir: &Path,
     snapshot: &WorldSnapshot,
-    prompt_text: &str,
-) -> Result<SavedAgentPaths> {
+    mission_text: &str,
+) -> Result<SavedMissionPaths> {
     fs::create_dir_all(out_dir)
         .with_context(|| format!("failed to create output directory {}", out_dir.display()))?;
 
     let stamp = snapshot.collected_at.format("%Y-%m-%d_%H-%M");
     let raw_json = out_dir.join(format!("{stamp}_raw.json"));
-    let prompt_file = out_dir.join(format!("{stamp}_prompt.md"));
-    let latest_prompt = out_dir.join("latest_prompt.md");
+    let mission_file = out_dir.join(format!("{stamp}_mission.md"));
+    let latest_mission = out_dir.join("latest_mission.md");
     let target_briefing = briefing_path_for(out_dir, snapshot);
 
     let json_bytes = serde_json::to_string_pretty(snapshot)
         .context("failed to serialize WorldSnapshot to JSON")?;
     fs::write(&raw_json, json_bytes)
         .with_context(|| format!("failed to write {}", raw_json.display()))?;
-    fs::write(&prompt_file, prompt_text)
-        .with_context(|| format!("failed to write {}", prompt_file.display()))?;
-    fs::write(&latest_prompt, prompt_text)
-        .with_context(|| format!("failed to write {}", latest_prompt.display()))?;
+    fs::write(&mission_file, mission_text)
+        .with_context(|| format!("failed to write {}", mission_file.display()))?;
+    fs::write(&latest_mission, mission_text)
+        .with_context(|| format!("failed to write {}", latest_mission.display()))?;
 
-    Ok(SavedAgentPaths {
+    Ok(SavedMissionPaths {
         raw_json,
-        prompt_file,
-        latest_prompt,
+        mission_file,
+        latest_mission,
         target_briefing,
     })
 }

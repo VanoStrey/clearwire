@@ -75,5 +75,4 @@ pub const WIKI_LANGS: &[WikiLangConfig] = &[
 ];
 
 pub const BAIDU_MAX_ITEMS: usize = 20;
-pub const DEFAULT_GEMINI_MODEL: &str = "gemini-3.8-flash";
 pub const USER_AGENT: &str = "clearwire/0.1 (personal global search & wiki trend monitor)";
